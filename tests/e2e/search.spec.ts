@@ -12,6 +12,7 @@ test('submitting a search opens matching article results', async ({ page }) => {
 
   const search = page.getByRole('dialog', { name: 'Search posts' })
   await search.getByRole('textbox', { name: 'Search posts' }).fill('CI E2E Test Post')
+  await expect(search.getByRole('link', { name: /CI E2E Test Post/ })).toBeVisible()
   await search.getByRole('textbox', { name: 'Search posts' }).press('Enter')
 
   await expect(page).toHaveURL('/search?q=CI%20E2E%20Test%20Post')
