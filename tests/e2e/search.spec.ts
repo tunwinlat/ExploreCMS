@@ -16,5 +16,21 @@ test('submitting a search opens matching article results', async ({ page }) => {
 
   await expect(page).toHaveURL('/search?q=CI%20E2E%20Test%20Post')
   await expect(page.getByRole('heading', { name: 'Search results' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'CI E2E Test Post' })).toHaveAttribute('href', '/post/ci-e2e-test-post')
+  await page.getByRole('link', { name: 'CI E2E Test Post' }).click()
+  await expect(page).toHaveURL('/post/ci-e2e-test-post')
+  await expect(page.getByRole('heading', { name: 'CI E2E Test Post', exact: true })).toBeVisible()
+})
+
+test('keyboard submission shows an empty results page for an unmatched query', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open search' }).click()
+
+  const search = page.getByRole('dialog', { name: 'Search posts' })
+  const input = search.getByRole('textbox', { name: 'Search posts' })
+  const query = 'no-such-ci-article'
+  await input.fill(query)
+  await input.press('Enter')
+
+  await expect(page).toHaveURL(`/search?q=${query}`)
+  await expect(page.getByText(`No posts found matching “${query}”.`)).toBeVisible()
 })
