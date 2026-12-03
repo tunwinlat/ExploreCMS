@@ -1,0 +1,13 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+.search-page-results { padding-bottom: var(--space-16); }
+.search-page-list { display: grid; gap: var(--space-4); max-width: var(--measure); }
+.search-page-card { padding: var(--space-6); }
+.search-page-card h2 { font-family: var(--font-display); font-size: var(--text-xl); }
+.search-page-card a { color: var(--text-primary); text-decoration: none; }
+.search-page-card a:hover { color: var(--accent-color); }
+.search-page-card > p { margin-top: var(--space-3); }
