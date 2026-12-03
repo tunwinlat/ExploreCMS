@@ -15,11 +15,18 @@ vi.mock('@/lib/bunnyDb', () => ({
 
 describe('GET /api/posts', () => {
   const mockFindMany = vi.fn();
+  const fields = { id: { name: 'id' } };
+  const OR = [
+    { translationGroupId: null },
+    { translationGroupId: '' },
+    { translationGroupId: { equals: fields.id } },
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
     (getPostDb as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       post: {
+        fields,
         findMany: mockFindMany,
       },
     });
@@ -59,9 +66,9 @@ describe('GET /api/posts', () => {
 
     // Check arguments strictly matching what is sent
     expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { published: true },
-      take: 50, // (limit + 1) * 5
-      orderBy: { createdAt: 'desc' },
+      where: { published: true, OR },
+      take: 10,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
         title: true,
@@ -103,7 +110,7 @@ describe('GET /api/posts', () => {
     expect(data.nextCursor).toBeUndefined();
 
     expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      take: 50, // (limit + 1) * 5
+      take: 10,
       cursor: { id: 'some-cursor-id' },
     }));
   });
@@ -129,6 +136,7 @@ describe('GET /api/posts', () => {
     expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
         published: true,
+        OR,
         tags: { some: { slug: 'technology' } },
       },
     }));

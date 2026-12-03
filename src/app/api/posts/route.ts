@@ -6,7 +6,7 @@
 
 import { NextResponse } from 'next/server'
 import { getPostDb } from '@/lib/bunnyDb'
-import { isPrimaryPost } from '@/lib/translationUtils'
+import { newestPostsFirst, primaryPostFilter } from '@/lib/translationUtils'
 import { getExcerpt, getFirstImage } from '@/lib/renderContent'
 
 const publicCacheHeaders = {
@@ -21,17 +21,15 @@ export async function GET(request: Request) {
 
   try {
     const postDb = await getPostDb();
-    // Fetch a generous buffer so we have enough primary posts after filtering out translations.
-    // A post is "primary" if translationGroupId is null or equals its own id.
-    const fetchLimit = (limit + 1) * 5
-    const allPosts = await postDb.post.findMany({
+    const posts = await postDb.post.findMany({
       where: {
         published: true,
+        ...primaryPostFilter(postDb.post.fields),
         ...(tag ? { tags: { some: { slug: tag } } } : {}),
       },
-      take: fetchLimit,
+      take: limit + 1,
       cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { createdAt: 'desc' },
+      orderBy: newestPostsFirst,
       select: {
         id: true,
         title: true,
@@ -49,14 +47,7 @@ export async function GET(request: Request) {
       }
     })
 
-    const primaryPosts = allPosts.filter(isPrimaryPost)
-
-    let nextCursor: typeof cursor | undefined = undefined;
-    const posts = primaryPosts.slice(0, limit + 1)
-    if (posts.length > limit) {
-      const nextItem = posts.pop()
-      nextCursor = nextItem!.id
-    }
+    const nextCursor = posts.length > limit ? posts.pop()?.id : undefined;
 
     // Pre-compute expensive fields server-side and remove heavy content payload
     const optimizedPosts = posts.map(post => {
