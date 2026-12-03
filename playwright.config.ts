@@ -33,7 +33,7 @@ export default defineConfig({
   ],
 
   // Playwright owns the production server lifecycle. The build must already
-  // exist and the DB must already be pushed + seeded (see ci.yml).
+  // exist and the DB must already be migrated and seeded (see ci.yml).
   webServer: {
     command: 'npm start',
     url: 'http://localhost:3000',

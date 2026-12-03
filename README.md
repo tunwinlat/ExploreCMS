@@ -301,6 +301,25 @@ Issues and pull requests are welcome.
 4. Keep database changes synchronized across the Prisma schema, Prisma migrations, hosted runtime migrations, setup initialization, and the migration fast-path probe.
 5. Open a pull request describing the motivation, implementation, and verification performed.
 
+## Recovering a failed local Prisma migration
+
+If `prisma migrate deploy` previously reported `P3018` on `add_dynamic_pattern`
+with a duplicate `dynamicPattern` column, back up the SQLite file and confirm
+`SiteSettings.dynamicPattern` exists in that database. With `DATABASE_URL`
+still pointing to the same file, run:
+
+```bash
+npx prisma migrate resolve --rolled-back add_dynamic_pattern
+npx prisma migrate deploy
+```
+
+Existing databases without that failed entry can run `prisma migrate deploy`
+normally. The legacy migration keeps its name and no longer adds the column a
+second time. If a disposable development database already recorded the old
+migration and `prisma migrate dev` reports a changed checksum, recreate that
+development database from the repaired history. Use `migrate deploy` for SQLite
+databases containing data you want to keep. Hosted LibSQL uses automatic upgrades.
+
 ## License
 
 ExploreCMS is licensed under the [Mozilla Public License 2.0](LICENSE). Modifications to MPL-covered files must remain available under the MPL when distributed.

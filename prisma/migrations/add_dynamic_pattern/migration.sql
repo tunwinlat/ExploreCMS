@@ -1,2 +1,3 @@
--- Add dynamicPattern column to SiteSettings table
-ALTER TABLE "SiteSettings" ADD COLUMN "dynamicPattern" BOOLEAN DEFAULT true;
+-- Kept under its original migration name for databases that recorded it.
+-- The earlier SEO migration already defines SiteSettings.dynamicPattern.
+SELECT 1;
