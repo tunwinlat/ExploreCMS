@@ -9,6 +9,8 @@ import { prisma } from '@/lib/db'
 import { initializeDatabase } from '@/lib/db-init'
 import SetupWizard from './SetupWizard'
 
+export const dynamic = 'force-dynamic'
+
 export default async function SetupPage() {
   // If building, we don't have database, skip
   if (!process.env.DATABASE_URL) return null;

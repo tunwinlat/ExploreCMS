@@ -390,7 +390,7 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
         }}>
           <h4 style={{ marginBottom: '1rem', fontSize: '1rem' }}>S3-Compatible Storage</h4>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            After creating your account, open Storage Settings to manage S3-compatible connections.
+            After creating your account, open Admin → Integrations to manage S3-compatible connections.
           </p>
         </div>
       )}

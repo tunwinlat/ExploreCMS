@@ -389,6 +389,8 @@ export async function migrateStorage(
       return { success: false, error: testResult.error }
     }
 
+    const storage = type === 'bunny' ? bunnyStorageSettings(config) : undefined
+
     // Get current storage client (if any)
     const currentClient = await getCurrentStorageClient()
     
@@ -543,14 +545,13 @@ export async function migrateStorage(
       }
     }
 
-    // Save new storage settings (only Bunny is supported for now)
-    const updateData = bunnyStorageSettings(config)
-
-    await localPrisma.siteSettings.upsert({
-      where: { id: 'singleton' },
-      update: updateData,
-      create: { id: 'singleton', ...updateData }
-    })
+    if (storage) {
+      await localPrisma.siteSettings.upsert({
+        where: { id: 'singleton' },
+        update: storage,
+        create: { id: 'singleton', ...storage },
+      })
+    }
 
     updateTag('site-settings')
     revalidatePath('/', 'layout')
@@ -725,6 +726,7 @@ export async function saveStorageSettings(
 ) {
   const session = await verifySession()
   if (session?.role !== 'OWNER') return { success: false, error: 'Unauthorized' }
+  if (type !== 'bunny') return { success: false, error: 'Only Bunny Storage settings can be saved' }
 
   try {
     // Fetch existing settings to get current API key if not provided

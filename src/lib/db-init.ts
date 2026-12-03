@@ -272,7 +272,7 @@ async function migrateHostedDatabase(client: Client): Promise<boolean> {
     )`,
     // v14 → Profile component: public biography singleton
     `CREATE TABLE "Profile" (
-      "id" TEXT NOT NULL PRIMARY KEY,
+      "id" TEXT NOT NULL PRIMARY KEY DEFAULT 'singleton',
       "fullName" TEXT NOT NULL DEFAULT '',
       "headline" TEXT NOT NULL DEFAULT '',
       "avatarUrl" TEXT,
@@ -393,8 +393,6 @@ export async function initializeDatabase(): Promise<{ success: boolean; error?: 
       );
 
       CREATE UNIQUE INDEX "Post_slug_key" ON "Post"("slug");
-      CREATE INDEX "Post_published_createdAt_idx" ON "Post"("published", "createdAt");
-      CREATE INDEX "Post_translationGroupId_published_idx" ON "Post"("translationGroupId", "published");
 
       CREATE TABLE "Tag" (
           "id" TEXT NOT NULL PRIMARY KEY,
@@ -488,7 +486,6 @@ export async function initializeDatabase(): Promise<{ success: boolean; error?: 
       );
 
       CREATE UNIQUE INDEX "Project_slug_key" ON "Project"("slug");
-      CREATE INDEX "Project_published_featured_order_createdAt_idx" ON "Project"("published", "featured", "order", "createdAt");
 
       CREATE TABLE "ProjectImage" (
           "id" TEXT NOT NULL PRIMARY KEY,
@@ -498,7 +495,6 @@ export async function initializeDatabase(): Promise<{ success: boolean; error?: 
           "order" INTEGER NOT NULL DEFAULT 0,
           CONSTRAINT "ProjectImage_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project" ("id") ON DELETE CASCADE ON UPDATE CASCADE
       );
-      CREATE INDEX "ProjectImage_projectId_order_idx" ON "ProjectImage"("projectId", "order");
 
       CREATE TABLE "PhotoAlbum" (
           "id" TEXT NOT NULL PRIMARY KEY,
@@ -514,7 +510,6 @@ export async function initializeDatabase(): Promise<{ success: boolean; error?: 
       );
 
       CREATE UNIQUE INDEX "PhotoAlbum_slug_key" ON "PhotoAlbum"("slug");
-      CREATE INDEX "PhotoAlbum_published_featured_order_createdAt_idx" ON "PhotoAlbum"("published", "featured", "order", "createdAt");
 
       CREATE TABLE "Photo" (
           "id" TEXT NOT NULL PRIMARY KEY,
@@ -530,7 +525,6 @@ export async function initializeDatabase(): Promise<{ success: boolean; error?: 
           "updatedAt" DATETIME NOT NULL,
           CONSTRAINT "Photo_albumId_fkey" FOREIGN KEY ("albumId") REFERENCES "PhotoAlbum" ("id") ON DELETE CASCADE ON UPDATE CASCADE
       );
-      CREATE INDEX "Photo_albumId_order_idx" ON "Photo"("albumId", "order");
 
       CREATE TABLE "ApiKey" (
           "id" TEXT NOT NULL PRIMARY KEY,

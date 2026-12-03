@@ -3,7 +3,7 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 CREATE TABLE IF NOT EXISTS "Profile" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL PRIMARY KEY DEFAULT 'singleton',
     "fullName" TEXT NOT NULL DEFAULT '',
     "headline" TEXT NOT NULL DEFAULT '',
     "avatarUrl" TEXT,

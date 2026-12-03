@@ -79,11 +79,19 @@ export async function updateUserProfile(formData: FormData) {
       where: { id: userId },
       data: updateData
     })
-    if (hashedPassword) await createSession({ id: userId, password: hashedPassword })
     updateTag('blog-posts')
     revalidatePath('/admin/dashboard/profile')
     revalidatePath('/')
-    return { success: true, emailChanged: email !== currentUser?.email }
+    const emailChanged = email !== currentUser?.email
+    if (hashedPassword) {
+      try {
+        await createSession({ id: userId, password: hashedPassword })
+      } catch (error) {
+        console.error('Unable to renew the profile session:', error)
+        return { success: true, emailChanged, signInRequired: true }
+      }
+    }
+    return { success: true, emailChanged }
   } catch (error) {
     console.error('Error updating profile:', error)
     return { error: 'Failed to update profile' }

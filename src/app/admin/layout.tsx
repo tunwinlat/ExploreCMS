@@ -7,11 +7,13 @@
 import { prisma } from '@/lib/db'
 import { redirect } from 'next/navigation'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // If no owner exists, redirect immediately to setup across all admin routes
   let owner = null
   try {
-    owner = await prisma.user.findFirst({ where: { role: 'OWNER' } })
+    owner = await prisma.user.findFirst({ where: { role: 'OWNER' }, select: { id: true } })
   } catch {
     // Database tables may not exist yet (e.g. during build or first deploy)
   }

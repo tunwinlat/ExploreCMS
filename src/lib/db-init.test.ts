@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync } from 'fs'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { Client } from '@libsql/client'
@@ -356,6 +356,13 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       executeSpy.mockRestore()
       errorSpy.mockRestore()
     }
+  })
+
+  it('initializes an early hosted schema before creating indexes on new columns', async () => {
+    await db.executeMultiple(readFileSync('prisma/migrations/20260315020152_init/migration.sql', 'utf8'))
+    expect(await initializeDatabase()).toEqual({ success: true })
+    expect(await columnExists('Post', 'translationGroupId')).toBe(true)
+    expect(await indexExists('Post_translationGroupId_published_idx')).toBe(true)
   })
 
   it('includes the newest tables in fresh remote database initialization', async () => {

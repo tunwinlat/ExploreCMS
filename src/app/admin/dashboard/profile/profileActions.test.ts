@@ -126,6 +126,19 @@ describe('updateUserProfile', () => {
     })
   })
 
+  it('returns a sign-in requirement if it cannot renew the session after the password changes', async () => {
+    vi.mocked(verifySession).mockResolvedValue({ userId: 'user123', role: 'OWNER', username: 'owner' })
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ email: null } as any)
+    vi.mocked(bcrypt.hash).mockResolvedValue('new-hash' as never)
+    vi.mocked(createSession).mockRejectedValueOnce(new Error('cookie unavailable'))
+
+    const formData = new FormData()
+    formData.set('password', 'newsecretpassword')
+    expect(await updateUserProfile(formData)).toEqual({
+      success: true, emailChanged: false, signInRequired: true,
+    })
+  })
+
   it('should hash and update password if provided', async () => {
     vi.mocked(verifySession).mockResolvedValue({ userId: 'user123' } as any)
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ email: 'test@example.com' } as any)

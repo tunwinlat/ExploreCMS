@@ -7,7 +7,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { updateUserProfile, sendVerificationEmail } from './profileActions'
 import { useToast } from '@/components/admin/Toast'
 
@@ -33,6 +33,7 @@ export default function UserProfileForm({ user }: { user: { username: string; fi
   const [emailVerified, setEmailVerified] = useState(user.emailVerified ?? false)
   const { toast } = useToast()
   const searchParams = useSearchParams()
+  const router = useRouter()
 
   const strength = getPasswordStrength(password)
 
@@ -69,6 +70,10 @@ export default function UserProfileForm({ user }: { user: { username: string; fi
       } else {
         toast('Profile updated successfully!', 'success')
         setPassword('')
+        if (res.signInRequired) {
+          router.replace('/admin/login')
+          return
+        }
         // If email changed, mark as unverified
         if (res.emailChanged) {
           setEmailVerified(false)

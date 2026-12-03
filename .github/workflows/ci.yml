@@ -52,7 +52,7 @@ jobs:
       - run: npm test
 
   prisma:
-    name: Prisma schema and migration upgrade
+    name: Prisma schema
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

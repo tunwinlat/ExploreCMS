@@ -301,7 +301,12 @@ Issues and pull requests are welcome.
 4. Keep database changes synchronized across the Prisma schema, Prisma migrations, hosted runtime migrations, setup initialization, and the migration fast-path probe.
 5. Open a pull request describing the motivation, implementation, and verification performed.
 
-## Recovering a failed local Prisma migration
+## Upgrading an existing installation
+
+Administrators with an active session from an older release will need to sign
+in again after deploying the updated session policy.
+
+### Recovering a failed local Prisma migration
 
 If `prisma migrate deploy` previously reported `P3018` on `add_dynamic_pattern`
 with a duplicate `dynamicPattern` column, back up the SQLite file and confirm
@@ -313,12 +318,13 @@ npx prisma migrate resolve --rolled-back add_dynamic_pattern
 npx prisma migrate deploy
 ```
 
-Existing databases without that failed entry can run `prisma migrate deploy`
-normally. The legacy migration keeps its name and no longer adds the column a
-second time. If a disposable development database already recorded the old
-migration and `prisma migrate dev` reports a changed checksum, recreate that
-development database from the repaired history. Use `migrate deploy` for SQLite
-databases containing data you want to keep. Hosted LibSQL uses automatic upgrades.
+SQLite databases already managed by Prisma Migrate can run `prisma migrate deploy`
+normally if they have no failed entry. The legacy migration keeps its name and
+no longer adds the column a second time. If `prisma migrate dev` flags a changed
+checksum in a disposable database, recreate it from the repaired history. For a
+database with data you want to keep, use `migrate deploy` and preserve the
+existing migration records. Databases managed with `prisma db push` can continue
+to use that workflow. Hosted LibSQL uses automatic upgrades.
 
 ## License
 
