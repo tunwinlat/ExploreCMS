@@ -1206,3 +1206,140 @@
   --btn-text: #0a0a0a;
   --bg-pattern-overlay: url("data:image/svg+xml,%3Csvg width='4' height='4' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='2' height='2' fill='%23aaff00' fill-opacity='0.05'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23aaff00' fill-opacity='0.05'/%3E%3C/svg%3E");
 }
+
+/* Christmas Nocturne — warm paper, evergreen ink and blown-glass ornaments. */
+[data-theme="christmas"] {
+  --bg-color: #faf6ed;
+  --bg-color-rgb: 250, 246, 237;
+  --bg-color-secondary: #fffdf7;
+  --text-primary: #173c34;
+  --text-secondary: #53645a;
+  --accent-color: #942d48;
+  --accent-rgb: 148, 45, 72;
+  --accent-hover: #70203a;
+  --btn-text: #fffaf1;
+  --border-color: #d7d4c5;
+  --font-primary: 'DM Sans', system-ui, sans-serif;
+  --bg-pattern-overlay: radial-gradient(circle at 8px 16px, var(--border-color) 1px, transparent 1.5px);
+  --bg-pattern-size: 44px 44px;
+  --bg-pattern-opacity: 0.5;
+}
+
+.dark[data-theme="christmas"] {
+  --bg-color: #102623;
+  --bg-color-rgb: 16, 38, 35;
+  --bg-color-secondary: #193530;
+  --text-primary: #fbf4e5;
+  --text-secondary: #becbc1;
+  --accent-color: #f3bc94;
+  --accent-rgb: 243, 188, 148;
+  --accent-hover: #ffdab4;
+  --btn-text: #222d23;
+  --border-color: #3d5a4f;
+}
+
+/* Crimson Christmas — ruby wrapping paper with a fine foil pinstripe. */
+[data-theme="christmas-crimson"] {
+  --bg-color: #fff4ef;
+  --bg-color-rgb: 255, 244, 239;
+  --bg-color-secondary: #fffaf7;
+  --text-primary: #4a1727;
+  --text-secondary: #79515a;
+  --accent-color: #a11c3b;
+  --accent-rgb: 161, 28, 59;
+  --accent-hover: #83102e;
+  --btn-text: #fffaf7;
+  --border-color: #e6c9c7;
+  --font-primary: 'DM Sans', system-ui, sans-serif;
+  --christmas-hero:
+    repeating-linear-gradient(125deg, transparent 0 30px, #ffd59a12 30px 31px, transparent 31px 35px, #ffd59a12 35px 36px),
+    linear-gradient(110deg, #650f29, #9c1935 65%, #790c29);
+  --christmas-lede: #ffe1d5;
+  --christmas-glass: #fff6df, #ece0c8 45%, #a78a7a 79%, #dacac2;
+}
+
+.dark[data-theme="christmas-crimson"] {
+  --bg-color: #2b101a;
+  --bg-color-rgb: 43, 16, 26;
+  --bg-color-secondary: #3c1926;
+  --text-primary: #fff2e8;
+  --text-secondary: #dfbcc2;
+  --accent-color: #ffb5ac;
+  --accent-rgb: 255, 181, 172;
+  --accent-hover: #ffd3be;
+  --btn-text: #391421;
+  --border-color: #633443;
+}
+
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: center;
+  width: calc(100% - 2rem);
+  max-width: calc(var(--max-width) - 4rem);
+  min-height: 14rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  padding-inline-end: clamp(13rem, 26vw, 21rem);
+  border-radius: var(--radius-md);
+  background: var(--christmas-hero, radial-gradient(ellipse at 90% 0%, #36594a, transparent 68%), #103a32);
+  box-shadow: inset 0 0 0 1px #c6a66f55;
+}
+
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container .display-1 {
+  color: #fff6de;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container .lede { color: var(--christmas-lede, #d5dfd1); }
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container .eyebrow { color: #efd39a; }
+
+/* Each ornament hangs from its own thread, anchored to the card edge. */
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container::before,
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  --ornament-glass: var(--christmas-glass, #ed9393, #a73350 45%, #571832 79%, #bb7176);
+  right: 2rem;
+  width: 7rem;
+  height: 10rem;
+  background:
+    radial-gradient(ellipse at 34% 26%, #fff7 0%, transparent 18%) center bottom / 100% 7rem,
+    radial-gradient(circle at 34% 30%, var(--ornament-glass)) center bottom / 100% 7rem,
+    linear-gradient(90deg, #937445, #f4d79c, #987744) center calc(100% - 6.85rem) / 1.2rem 0.5rem,
+    linear-gradient(#e5cb95, #bd9c6a) center top / 1px 100%;
+  background-repeat: no-repeat;
+  /* Clip the glass to a circle while keeping its cap and thread visible. */
+  mask-image: radial-gradient(circle 3.5rem at 50% calc(100% - 3.5rem), black 99%, transparent),
+    linear-gradient(black, black);
+  mask-size: 100% 100%, 1.2rem calc(100% - 6.8rem);
+  mask-position: center, top center;
+  mask-repeat: no-repeat;
+}
+
+:is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container::after {
+  right: 8.8rem;
+  transform: scale(.65);
+  transform-origin: top center;
+  --ornament-glass: #ffedc2, #dbb46d 45%, #8c6137 79%, #c8a368;
+}
+
+@media (max-width: 640px) {
+  :is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container {
+    min-height: auto;
+    padding: 4.5rem 1.5rem 2rem;
+  }
+  :is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container::before {
+    right: -1rem;
+    transform: scale(.4);
+    transform-origin: top center;
+  }
+  :is([data-theme="christmas"], [data-theme="christmas-crimson"]) .page-hero.container::after {
+    right: 1.3rem;
+    transform: scale(.27);
+  }
+}
