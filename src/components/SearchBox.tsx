@@ -6,20 +6,17 @@
 
 'use client'
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { getExcerpt } from '@/lib/renderContent'
 
 interface SearchPost {
   id: string
   title: string
   slug: string
-  content: string
-  contentFormat?: string
+  excerpt: string
   createdAt: string
   author: { username: string; firstName: string | null }
-  tags: { name: string; slug: string }[]
 }
 
 export function SearchBox() {
@@ -46,7 +43,7 @@ export function SearchBox() {
     setHasSearched(true)
 
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&limit=8`)
+      const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&limit=8&format=compact`)
       const data = await res.json()
       setResults(data.posts || [])
     } catch (err) {
@@ -64,13 +61,6 @@ export function SearchBox() {
 
     return () => clearTimeout(timeoutId)
   }, [query, searchPosts])
-
-  const processedResults = useMemo(() => {
-    return results.map(post => {
-      const excerpt = getExcerpt(post.content, post.contentFormat, 150)
-      return { ...post, excerpt }
-    })
-  }, [results])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -90,20 +80,20 @@ export function SearchBox() {
 
       if (e.key === 'ArrowDown') {
         e.preventDefault()
-        setSelectedIndex(prev => (prev < processedResults.length - 1 ? prev + 1 : prev))
+        setSelectedIndex(prev => (prev < results.length - 1 ? prev + 1 : prev))
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
         setSelectedIndex(prev => (prev > -1 ? prev - 1 : -1))
-      } else if (e.key === 'Enter' && selectedIndex >= 0 && processedResults[selectedIndex]) {
+      } else if (e.key === 'Enter' && selectedIndex >= 0 && results[selectedIndex]) {
         e.preventDefault()
-        router.push(`/post/${processedResults[selectedIndex].slug}`)
+        router.push(`/post/${results[selectedIndex].slug}`)
         setIsOpen(false)
       }
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, processedResults, selectedIndex, router])
+  }, [isOpen, results, selectedIndex, router])
 
   // Scroll selected item into view safely without triggering on every render
   useEffect(() => {
@@ -364,12 +354,12 @@ export function SearchBox() {
                   </svg>
                   <p>No posts found matching &ldquo;{query}&rdquo;</p>
                 </div>
-              ) : processedResults.length > 0 ? (
+              ) : results.length > 0 ? (
                 <div>
                   <div style={{ padding: '0.75rem 1.25rem', fontSize: '0.8rem', color: 'var(--text-secondary)', borderBottom: '1px solid var(--border-color)' }}>
-                    {processedResults.length} result{processedResults.length !== 1 ? 's' : ''} found
+                    {results.length} result{results.length !== 1 ? 's' : ''} found
                   </div>
-                  {processedResults.map((post, index) => {
+                  {results.map((post, index) => {
                     const isSelected = index === selectedIndex
                     return (
                       <Link
