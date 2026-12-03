@@ -24,4 +24,7 @@ CREATE TABLE IF NOT EXISTS "Profile" (
     "showProjects" BOOLEAN NOT NULL DEFAULT true,
     "projectsHeading" TEXT NOT NULL DEFAULT 'Projects',
     "updatedAt" DATETIME NOT NULL
-      );
+);
+
+-- SQLite treated the absent legacy column as a string on pre-SEO databases.
+UPDATE "SiteSettings" SET "dynamicPattern" = true WHERE "dynamicPattern" = 'dynamicPattern';
