@@ -34,6 +34,8 @@ export const THEMES: ThemeConfig[] = [
   { id: 'solarized', name: 'Solarized', fontUrl: 'https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;800&display=swap', fontFamily: "'Inconsolata', monospace" },
   { id: 'gruvbox', name: 'Gruvbox', fontUrl: 'https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&display=swap', fontFamily: "'Fira Sans', sans-serif" },
   { id: 'aurora', name: 'Aurora Borealis', fontUrl: 'https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap', fontFamily: "'Raleway', sans-serif" },
+  { id: 'christmas', name: 'Christmas Nocturne', fontUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap', fontFamily: "'DM Sans', sans-serif" },
+  { id: 'christmas-crimson', name: 'Crimson Christmas', fontUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap', fontFamily: "'DM Sans', sans-serif" },
   { id: 'autumn', name: 'Autumn Harvest', fontUrl: 'https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap', fontFamily: "'Crimson Pro', serif" },
   { id: 'typewriter', name: 'Vintage Typewriter', fontUrl: 'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap', fontFamily: "'Special Elite', cursive" },
   { id: 'neon-noir', name: 'Neon Noir', fontUrl: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&display=swap', fontFamily: "'Barlow Condensed', sans-serif" },
