@@ -265,11 +265,7 @@ export async function completeSetup(data: SetupData) {
     })
 
     // Create session for the new user
-    await createSession({ 
-      userId: user.id, 
-      username: user.username, 
-      role: user.role 
-    })
+    await createSession(user)
 
     updateTag('site-settings')
     revalidatePath('/', 'layout')

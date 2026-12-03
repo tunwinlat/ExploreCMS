@@ -30,28 +30,29 @@ export async function resetPassword(formData: FormData) {
   if (password.length < 8) return { error: 'Password must be at least 8 characters.' }
   if (password !== confirmPassword) return { error: 'Passwords do not match.' }
 
+  const invalidToken = { error: 'This reset link has expired or is invalid. Please request a new one.' }
+
   try {
     const user = await prisma.user.findFirst({
-      where: {
-        passwordResetToken: token,
-        passwordResetExpiry: { gt: new Date() }
-      }
+      where: { passwordResetToken: token, passwordResetExpiry: { gt: new Date() } },
+      select: { id: true },
     })
-
-    if (!user) {
-      return { error: 'This reset link has expired or is invalid. Please request a new one.' }
-    }
+    if (!user) return invalidToken
 
     const hashedPassword = await bcrypt.hash(password, 10)
-
-    await prisma.user.update({
-      where: { id: user.id },
+    const result = await prisma.user.updateMany({
+      where: {
+        id: user.id,
+        passwordResetToken: token,
+        passwordResetExpiry: { gt: new Date() },
+      },
       data: {
         password: hashedPassword,
         passwordResetToken: null,
         passwordResetExpiry: null,
-      }
+      },
     })
+    if (result.count === 0) return invalidToken
 
     return { success: true }
   } catch (error) {

@@ -8,6 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createSession, verifySession, destroySession } from './auth'
 import { jwtVerify, SignJWT } from 'jose'
 
+const findUnique = vi.hoisted(() => vi.fn())
+vi.mock('./db', () => ({ prisma: { user: { findUnique } } }))
+
 const mockSet = vi.fn()
 const mockGet = vi.fn()
 const mockDelete = vi.fn()
@@ -37,7 +40,7 @@ describe('Auth Module', () => {
     it('should set a session cookie with the correct payload and options in development', async () => {
       process.env.NODE_ENV = 'development'
 
-      const payload = { userId: '123' }
+      const payload = { id: '123', password: 'stored-hash' }
       await createSession(payload)
 
       expect(mockSet).toHaveBeenCalledTimes(1)
@@ -65,7 +68,7 @@ describe('Auth Module', () => {
     it('should set secure flag to true in production environment', async () => {
       process.env.NODE_ENV = 'production'
 
-      const payload = { userId: '123' }
+      const payload = { id: '123', password: 'stored-hash' }
       await createSession(payload)
 
       expect(mockSet).toHaveBeenCalledTimes(1)
@@ -82,18 +85,30 @@ describe('Auth Module', () => {
       expect(mockGet).toHaveBeenCalledWith('session')
     })
 
-    it('should return payload if a valid session cookie exists', async () => {
+    it('uses the current account identity and rejects sessions after account removal or a password change', async () => {
+      const account = { id: '456', username: 'writer', role: 'ADMIN', password: 'stored-hash' }
+      await createSession(account)
+      mockGet.mockReturnValue({ value: mockSet.mock.calls[0][1] })
+
+      findUnique.mockResolvedValue({ ...account, role: 'CONTRIBUTOR' })
+      expect(await verifySession()).toEqual({ userId: '456', username: 'writer', role: 'CONTRIBUTOR' })
+
+      findUnique.mockResolvedValue({ ...account, password: 'new-stored-hash' })
+      expect(await verifySession()).toBeNull()
+
+      findUnique.mockResolvedValue(null)
+      expect(await verifySession()).toBeNull()
+    })
+
+    it('requires a new sign-in for legacy cookies', async () => {
       const secret = new TextEncoder().encode(process.env.JWT_SECRET)
-      const validToken = await new SignJWT({ userId: '456' })
+      const legacyToken = await new SignJWT({ userId: '456' })
         .setProtectedHeader({ alg: 'HS256' })
         .setExpirationTime('1h')
         .sign(secret)
 
-      mockGet.mockReturnValue({ value: validToken })
-
-      const result = await verifySession()
-      expect(result).not.toBeNull()
-      expect(result?.userId).toBe('456')
+      mockGet.mockReturnValue({ value: legacyToken })
+      expect(await verifySession()).toBeNull()
     })
 
     it('should return null if session cookie is invalid', async () => {

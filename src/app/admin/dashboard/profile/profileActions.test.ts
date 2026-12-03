@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { updateUserProfile } from './profileActions'
-import { verifySession } from '@/lib/auth'
+import { createSession, verifySession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
@@ -14,6 +14,7 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rateLimit'
 
 // Mock dependencies
 vi.mock('@/lib/auth', () => ({
+  createSession: vi.fn(),
   verifySession: vi.fn(),
 }))
 
@@ -140,12 +141,15 @@ describe('updateUserProfile', () => {
 
     expect(result).toEqual({ success: true, emailChanged: false })
     expect(bcrypt.hash).toHaveBeenCalledWith('newsecretpassword', 10)
+    expect(createSession).toHaveBeenCalledWith({ id: 'user123', password: 'hashedPassword123' })
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user123' },
       data: {
         firstName: 'Jane',
         lastName: 'Smith',
         password: 'hashedPassword123',
+        passwordResetToken: null,
+        passwordResetExpiry: null,
       },
     })
   })

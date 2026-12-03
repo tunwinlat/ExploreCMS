@@ -6,7 +6,7 @@
 
 'use server'
 
-import { verifySession } from '@/lib/auth'
+import { createSession, verifySession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { revalidatePath, updateTag } from 'next/cache'
 import bcrypt from 'bcryptjs'
@@ -61,18 +61,25 @@ export async function updateUserProfile(formData: FormData) {
       updateData.emailVerificationExpiry = null
     }
 
+    let hashedPassword: string | undefined
     if (password) {
       if (password.length < 8) {
         return { error: 'Password must be at least 8 characters' }
       }
-      const hashedPassword = await bcrypt.hash(password, 10)
+      hashedPassword = await bcrypt.hash(password, 10)
       updateData.password = hashedPassword
+    }
+
+    if (hashedPassword || email !== currentUser?.email) {
+      updateData.passwordResetToken = null
+      updateData.passwordResetExpiry = null
     }
 
     await prisma.user.update({
       where: { id: userId },
       data: updateData
     })
+    if (hashedPassword) await createSession({ id: userId, password: hashedPassword })
     updateTag('blog-posts')
     revalidatePath('/admin/dashboard/profile')
     revalidatePath('/')

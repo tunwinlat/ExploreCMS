@@ -127,8 +127,9 @@ describe('loginUser', () => {
     const result = await loginUser(formData);
 
     expect(createSession).toHaveBeenCalledWith({
-      userId: 1,
+      id: 1,
       username: 'testuser',
+      password: 'hashedpassword',
       role: 'ADMIN',
     });
     expect(result).toEqual({ success: true });
