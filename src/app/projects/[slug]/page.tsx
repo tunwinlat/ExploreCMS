@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTracker } from "@/components/ViewTracker";
+import { formatArticleTables } from '@/lib/articleTables'
 import { renderPostContent } from "@/lib/renderContent";
 import { getSettings } from "@/lib/settings-cache";
 import { buildPageMetadata } from "@/lib/seo";
@@ -188,7 +189,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
         {/* Rich content */}
         {project.content && (
-          <div className="post-content" dangerouslySetInnerHTML={{ __html: await renderPostContent(project.content, project.contentFormat) }} />
+          <div className="post-content" dangerouslySetInnerHTML={{ __html: formatArticleTables(await renderPostContent(project.content, project.contentFormat)) }} />
         )}
 
         {/* Image gallery */}
