@@ -11,6 +11,7 @@ import { ViewTracker } from '@/components/ViewTracker'
 import { RelatedPosts } from '@/components/RelatedPosts'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
+import { formatArticleTables } from '@/lib/articleTables'
 import { renderPostContent } from '@/lib/renderContent'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { getFirstImage } from '@/lib/renderContent'
@@ -181,7 +182,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <article className="post-article">
           <div
             className="post-content"
-            dangerouslySetInnerHTML={{ __html: renderedContent }}
+            dangerouslySetInnerHTML={{ __html: formatArticleTables(renderedContent) }}
           />
 
           {/* Tags */}
