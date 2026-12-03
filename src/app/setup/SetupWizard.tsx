@@ -11,7 +11,6 @@ import { useRouter } from 'next/navigation'
 import { 
   completeSetup, 
   testBunnyStorageConnection, 
-  testS3Connection,
   SetupData 
 } from './actions'
 
@@ -44,15 +43,6 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
     apiKey: '',
     cdnUrl: ''
   })
-  const [s3Config, setS3Config] = useState({
-    endpoint: '',
-    accessKeyId: '',
-    secretAccessKey: '',
-    bucket: '',
-    region: 'us-east-1',
-    cdnUrl: ''
-  })
-  
   const [testStatus, setTestStatus] = useState<{
     testing: boolean
     success?: boolean
@@ -85,14 +75,6 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
       }
     }
     
-    if (storageType === 's3') {
-      if (!s3Config.endpoint.trim() || !s3Config.accessKeyId.trim() || 
-          !s3Config.secretAccessKey.trim() || !s3Config.bucket.trim()) {
-        setError('All S3 fields are required')
-        return false
-      }
-    }
-    
     return true
   }
 
@@ -106,19 +88,6 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
           bunnyConfig.region,
           bunnyConfig.zoneName,
           bunnyConfig.apiKey
-        )
-        setTestStatus({
-          testing: false,
-          success: result.success,
-          message: result.success ? 'Connection successful!' : result.error
-        })
-      } else if (storageType === 's3') {
-        const result = await testS3Connection(
-          s3Config.endpoint,
-          s3Config.accessKeyId,
-          s3Config.secretAccessKey,
-          s3Config.bucket,
-          s3Config.region
         )
         setTestStatus({
           testing: false,
@@ -151,14 +120,6 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
           bunnyZoneName: bunnyConfig.zoneName,
           bunnyApiKey: bunnyConfig.apiKey,
           bunnyCdnUrl: bunnyConfig.cdnUrl
-        } : {}),
-        ...(storageType === 's3' ? {
-          s3Endpoint: s3Config.endpoint,
-          s3AccessKeyId: s3Config.accessKeyId,
-          s3SecretAccessKey: s3Config.secretAccessKey,
-          s3Bucket: s3Config.bucket,
-          s3Region: s3Config.region,
-          s3CdnUrl: s3Config.cdnUrl
         } : {})
       }
       
@@ -168,7 +129,7 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
         setError(result.error)
         setLoading(false)
       } else if (result.success) {
-        router.push('/admin/dashboard')
+        router.push(result.signInRequired ? '/admin/login' : '/admin/dashboard')
       }
     } catch (err) {
       setError('An unexpected error occurred. Please try again.')
@@ -428,20 +389,9 @@ export default function SetupWizard({ initError }: SetupWizardProps) {
           marginBottom: '1rem'
         }}>
           <h4 style={{ marginBottom: '1rem', fontSize: '1rem' }}>S3-Compatible Storage</h4>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-            Note: For S3 storage, credentials are configured via environment variables 
-            (S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET).
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            After creating your account, open Storage Settings to manage S3-compatible connections.
           </p>
-          <div style={{ 
-            padding: '0.75rem', 
-            background: 'rgba(59, 130, 246, 0.1)', 
-            borderRadius: 'var(--radius-md)',
-            color: '#3b82f6',
-            fontSize: '0.85rem'
-          }}>
-            ℹ️ S3 storage configuration will be available after setup. 
-            Please set the required environment variables and configure in Settings.
-          </div>
         </div>
       )}
       
