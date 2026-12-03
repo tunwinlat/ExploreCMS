@@ -12,7 +12,8 @@ import { getPostDb } from '@/lib/bunnyDb'
 import { revalidatePath, updateTag } from 'next/cache'
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
-import { encrypt, decrypt } from '@/lib/crypto'
+import { decrypt } from '@/lib/crypto'
+import { bunnyStorageSettings, checkBunnyStorage, getBunnyStorageBaseUrl } from '@/lib/bunny-storage-settings'
 
 // Storage Types
 export type StorageType = 'bunny' | 's3'
@@ -41,35 +42,16 @@ class BunnyStorageClient implements StorageClient {
     this.region = region
     this.cdnUrl = cdnUrl.replace(/\/$/, '') // Remove trailing slash
     
-    const defaultRegions = ['', 'fsn1', 'de']
-    this.baseUrl = defaultRegions.includes(region) 
-      ? 'storage.bunnycdn.com'
-      : `${region}.storage.bunnycdn.com`
+    this.baseUrl = getBunnyStorageBaseUrl(region)
   }
 
   async testConnection(): Promise<{ success: boolean; error?: string }> {
-    try {
-      const url = `https://${this.baseUrl}/${this.storageZoneName}/`
-      
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: { 'AccessKey': this.apiKey },
-      })
-
-      if (!response.ok) {
-        const error = await response.text()
-        return { success: false, error: `HTTP ${response.status}: ${error}` }
-      }
-
-      return { success: true }
-    } catch (error: any) {
-      return { success: false, error: error.message }
-    }
+    return checkBunnyStorage(this.region, this.storageZoneName, this.apiKey)
   }
 
   async uploadFile(path: string, buffer: Buffer, contentType?: string): Promise<string> {
     const normalizedPath = path.replace(/^\//, '') // Remove leading slash
-    const url = `https://${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
+    const url = `${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
     
     const response = await fetch(url, {
       method: 'PUT',
@@ -90,7 +72,7 @@ class BunnyStorageClient implements StorageClient {
 
   async downloadFile(path: string): Promise<Buffer> {
     const normalizedPath = path.replace(/^\//, '')
-    const url = `https://${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
+    const url = `${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
     
     const response = await fetch(url, {
       method: 'GET',
@@ -107,7 +89,7 @@ class BunnyStorageClient implements StorageClient {
 
   async listFiles(path: string = ''): Promise<string[]> {
     const normalizedPath = path.replace(/^\//, '')
-    const url = `https://${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
+    const url = `${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
     
     const response = await fetch(url, {
       method: 'GET',
@@ -124,7 +106,7 @@ class BunnyStorageClient implements StorageClient {
 
   async deleteFile(path: string): Promise<void> {
     const normalizedPath = path.replace(/^\//, '')
-    const url = `https://${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
+    const url = `${this.baseUrl}/${this.storageZoneName}/${normalizedPath}`
     
     await fetch(url, {
       method: 'DELETE',
@@ -407,6 +389,8 @@ export async function migrateStorage(
       return { success: false, error: testResult.error }
     }
 
+    const storage = type === 'bunny' ? bunnyStorageSettings(config) : undefined
+
     // Get current storage client (if any)
     const currentClient = await getCurrentStorageClient()
     
@@ -561,20 +545,13 @@ export async function migrateStorage(
       }
     }
 
-    // Save new storage settings (only Bunny is supported for now)
-    const updateData: any = {
-      bunnyStorageEnabled: true,
-      bunnyStorageRegion: config.region || '',
-      bunnyStorageZoneName: config.zoneName,
-      bunnyStorageApiKey: encrypt(config.apiKey),
-      bunnyStorageUrl: config.cdnUrl,
+    if (storage) {
+      await localPrisma.siteSettings.upsert({
+        where: { id: 'singleton' },
+        update: storage,
+        create: { id: 'singleton', ...storage },
+      })
     }
-
-    await (localPrisma as any).siteSettings.upsert({
-      where: { id: 'singleton' },
-      update: updateData,
-      create: { id: 'singleton', ...updateData }
-    })
 
     updateTag('site-settings')
     revalidatePath('/', 'layout')
@@ -749,6 +726,7 @@ export async function saveStorageSettings(
 ) {
   const session = await verifySession()
   if (session?.role !== 'OWNER') return { success: false, error: 'Unauthorized' }
+  if (type !== 'bunny') return { success: false, error: 'Only Bunny Storage settings can be saved' }
 
   try {
     // Fetch existing settings to get current API key if not provided
@@ -779,31 +757,11 @@ export async function saveStorageSettings(
       return { success: false, error: testResult.error || 'Connection test failed' }
     }
 
-    // Build update data - only include API key if provided
-    const updateData: any = {
-      bunnyStorageEnabled: true,
-      bunnyStorageRegion: config.region || '',
-      bunnyStorageZoneName: config.zoneName,
-      bunnyStorageUrl: config.cdnUrl,
-    }
-    
-    // Only update API key if a new one was provided
-    if (config.apiKey && config.apiKey.trim() !== '') {
-      updateData.bunnyStorageApiKey = encrypt(config.apiKey.trim())
-    }
-
-    // Save settings to database
-    await (localPrisma as any).siteSettings.upsert({
+    const storage = bunnyStorageSettings(config)
+    await localPrisma.siteSettings.upsert({
       where: { id: 'singleton' },
-      update: updateData,
-      create: {
-        id: 'singleton',
-        bunnyStorageEnabled: true,
-        bunnyStorageRegion: config.region || '',
-        bunnyStorageZoneName: config.zoneName,
-        bunnyStorageApiKey: encrypt(config.apiKey),
-        bunnyStorageUrl: config.cdnUrl,
-      }
+      update: storage,
+      create: { id: 'singleton', ...storage },
     })
 
     updateTag('site-settings')

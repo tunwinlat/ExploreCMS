@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { updateUserProfile } from './profileActions'
-import { verifySession } from '@/lib/auth'
+import { createSession, verifySession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
 import bcrypt from 'bcryptjs'
@@ -14,6 +14,7 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rateLimit'
 
 // Mock dependencies
 vi.mock('@/lib/auth', () => ({
+  createSession: vi.fn(),
   verifySession: vi.fn(),
 }))
 
@@ -125,6 +126,19 @@ describe('updateUserProfile', () => {
     })
   })
 
+  it('returns a sign-in requirement if it cannot renew the session after the password changes', async () => {
+    vi.mocked(verifySession).mockResolvedValue({ userId: 'user123', role: 'OWNER', username: 'owner' })
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ email: null } as any)
+    vi.mocked(bcrypt.hash).mockResolvedValue('new-hash' as never)
+    vi.mocked(createSession).mockRejectedValueOnce(new Error('cookie unavailable'))
+
+    const formData = new FormData()
+    formData.set('password', 'newsecretpassword')
+    expect(await updateUserProfile(formData)).toEqual({
+      success: true, emailChanged: false, signInRequired: true,
+    })
+  })
+
   it('should hash and update password if provided', async () => {
     vi.mocked(verifySession).mockResolvedValue({ userId: 'user123' } as any)
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ email: 'test@example.com' } as any)
@@ -140,12 +154,15 @@ describe('updateUserProfile', () => {
 
     expect(result).toEqual({ success: true, emailChanged: false })
     expect(bcrypt.hash).toHaveBeenCalledWith('newsecretpassword', 10)
+    expect(createSession).toHaveBeenCalledWith({ id: 'user123', password: 'hashedPassword123' })
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user123' },
       data: {
         firstName: 'Jane',
         lastName: 'Smith',
         password: 'hashedPassword123',
+        passwordResetToken: null,
+        passwordResetExpiry: null,
       },
     })
   })

@@ -6,7 +6,7 @@
 
 'use server'
 
-import { verifySession } from '@/lib/auth'
+import { createSession, verifySession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { revalidatePath, updateTag } from 'next/cache'
 import bcrypt from 'bcryptjs'
@@ -61,12 +61,18 @@ export async function updateUserProfile(formData: FormData) {
       updateData.emailVerificationExpiry = null
     }
 
+    let hashedPassword: string | undefined
     if (password) {
       if (password.length < 8) {
         return { error: 'Password must be at least 8 characters' }
       }
-      const hashedPassword = await bcrypt.hash(password, 10)
+      hashedPassword = await bcrypt.hash(password, 10)
       updateData.password = hashedPassword
+    }
+
+    if (hashedPassword || email !== currentUser?.email) {
+      updateData.passwordResetToken = null
+      updateData.passwordResetExpiry = null
     }
 
     await prisma.user.update({
@@ -76,7 +82,16 @@ export async function updateUserProfile(formData: FormData) {
     updateTag('blog-posts')
     revalidatePath('/admin/dashboard/profile')
     revalidatePath('/')
-    return { success: true, emailChanged: email !== currentUser?.email }
+    const emailChanged = email !== currentUser?.email
+    if (hashedPassword) {
+      try {
+        await createSession({ id: userId, password: hashedPassword })
+      } catch (error) {
+        console.error('Unable to renew the profile session:', error)
+        return { success: true, emailChanged, signInRequired: true }
+      }
+    }
+    return { success: true, emailChanged }
   } catch (error) {
     console.error('Error updating profile:', error)
     return { error: 'Failed to update profile' }

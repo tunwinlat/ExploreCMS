@@ -50,13 +50,20 @@ export async function requestPasswordReset(formData: FormData) {
     const token = randomBytes(32).toString('hex')
     const expiry = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
 
-    await prisma.user.update({
-      where: { id: user.id },
+    const updated = await prisma.user.updateMany({
+      where: {
+        id: user.id,
+        email,
+        emailVerified: true,
+        passwordResetExpiry: user.passwordResetExpiry,
+      },
       data: {
         passwordResetToken: token,
         passwordResetExpiry: expiry,
       }
     })
+
+    if (updated.count === 0) return genericSuccess
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000'
     const resetUrl = `${baseUrl}/admin/reset-password?token=${token}`

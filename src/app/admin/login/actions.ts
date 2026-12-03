@@ -46,7 +46,7 @@ export async function loginUser(formData: FormData) {
       return { error: 'Invalid username or password.' }
     }
 
-    await createSession({ userId: user.id, username: user.username, role: user.role })
+    await createSession(user)
 
     return { success: true }
   } catch {

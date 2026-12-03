@@ -26,6 +26,7 @@ vi.mock('next/cache', () => ({
 vi.mock('@/lib/db', () => ({
   prisma: {
     post: {
+      fields: { id: { name: 'id' } },
       findMany: mockFindMany,
     },
   },

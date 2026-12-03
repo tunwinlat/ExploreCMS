@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync } from 'fs'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { Client } from '@libsql/client'
@@ -18,7 +18,7 @@ vi.mock('@libsql/client', async importOriginal => {
 })
 
 import { createClient } from '@libsql/client'
-import { initializeDatabase, runSchemaMigrations } from './db-init'
+import { ensureMigrations, initializeDatabase, runSchemaMigrations } from './db-init'
 
 const mockCreateClient = createClient as unknown as ReturnType<typeof vi.fn>
 
@@ -36,12 +36,14 @@ describe('runSchemaMigrations (production auto-migration)', () => {
     realCreateClient = (await vi.importActual<typeof import('@libsql/client')>('@libsql/client')).createClient
     dir = mkdtempSync(join(tmpdir(), 'ecms-dbinit-'))
     db = realCreateClient({ url: `file:${join(dir, 'test.db')}` })
+    vi.spyOn(db, 'close').mockImplementation(() => {})
     mockCreateClient.mockReturnValue(db)
     process.env = { ...OLD_ENV, DATABASE_URL: 'libsql://fake.turso.io' }
   })
 
   afterEach(() => {
     process.env = OLD_ENV
+    vi.mocked(db.close).mockRestore()
     db.close()
     rmSync(dir, { recursive: true, force: true })
   })
@@ -78,6 +80,16 @@ describe('runSchemaMigrations (production auto-migration)', () => {
     await runSchemaMigrations()
     expect(mockCreateClient).not.toHaveBeenCalled()
   })
+
+  // A historical deployment has all three core tables. Each test adds
+  // whichever later artifacts are relevant to that upgrade scenario.
+  async function fillBaseTables() {
+    await db.executeMultiple(`
+      CREATE TABLE IF NOT EXISTS "User" ("id" TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS "SiteSettings" ("id" TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS "Post" ("id" TEXT PRIMARY KEY, "createdAt" DATETIME);
+    `)
+  }
 
   it('applies migrations including idempotency on an old database', async () => {
     // Simulate a pre-existing production DB: base tables only, no ApiKey
@@ -138,6 +150,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       "updatedAt" DATETIME NOT NULL
     )`)
 
+    await fillBaseTables()
     await runSchemaMigrations()
 
     expect(await tableExists('ApiKey')).toBe(true)
@@ -155,6 +168,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`)
 
+    await fillBaseTables()
     await runSchemaMigrations()
 
     expect(await tableExists('BackgroundJobLock')).toBe(true)
@@ -194,6 +208,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       "updatedAt" DATETIME NOT NULL
     )`)
 
+    await fillBaseTables()
     await runSchemaMigrations()
 
     expect(await columnExists('SiteSettings', 'seoLlmsTxtEnabled')).toBe(true)
@@ -232,6 +247,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
     await db.execute(`INSERT INTO "Post" (id, title, slug, content, craftDocumentId, createdAt, updatedAt, authorId)
       VALUES ('p1', 'Kept post', 'kept-post', '# Content stays', 'craft-doc-1', '2026-01-01', '2026-01-01', 'u1')`)
 
+    await fillBaseTables()
     await runSchemaMigrations()
 
     expect(await columnExists('Post', 'craftDocumentId')).toBe(true)
@@ -253,6 +269,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       "updatedAt" DATETIME NOT NULL
     )`)
 
+    await fillBaseTables()
     await runSchemaMigrations()
     await db.execute({
       sql: `INSERT INTO "User" (id, username, password, role, createdAt, updatedAt)
@@ -281,6 +298,7 @@ describe('runSchemaMigrations (production auto-migration)', () => {
       "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       "updatedAt" DATETIME NOT NULL
     )`)
+    await fillBaseTables()
     await runSchemaMigrations()
     expect(await tableExists('ApiKey')).toBe(true)
     expect(await tableExists('PostIdempotencyKey')).toBe(true)
@@ -321,6 +339,31 @@ describe('runSchemaMigrations (production auto-migration)', () => {
     executeSpy.mockRestore()
     batchSpy.mockRestore()
   }, 10_000)
+
+  it('logs unexpected hosted errors and retries a shared attempt on the next request', async () => {
+    await initializeDatabase()
+    const executeSpy = vi.spyOn(db, 'execute').mockRejectedValueOnce(new Error('connection unavailable'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const attempt = ensureMigrations()
+      expect(ensureMigrations()).toBe(attempt)
+      await attempt
+      expect(errorSpy).toHaveBeenCalledWith('[DB Migrate] Schema migration failed:', expect.any(Error))
+
+      await ensureMigrations()
+      expect(executeSpy).toHaveBeenCalledTimes(2)
+    } finally {
+      executeSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
+  })
+
+  it('initializes an early hosted schema before creating indexes on new columns', async () => {
+    await db.executeMultiple(readFileSync('prisma/migrations/20260315020152_init/migration.sql', 'utf8'))
+    expect(await initializeDatabase()).toEqual({ success: true })
+    expect(await columnExists('Post', 'translationGroupId')).toBe(true)
+    expect(await indexExists('Post_translationGroupId_published_idx')).toBe(true)
+  })
 
   it('includes the newest tables in fresh remote database initialization', async () => {
     const result = await initializeDatabase()

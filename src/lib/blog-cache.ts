@@ -6,6 +6,7 @@
 
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
+import { newestPostsFirst, primaryPostFilter } from '@/lib/translationUtils';
 import { prisma } from '@/lib/db';
 import { getExcerpt, getFirstImage } from '@/lib/renderContent';
 
@@ -27,11 +28,6 @@ export interface BlogListingPost {
   translationGroupId: string | null;
 }
 
-// Check if a post is primary (not a translation)
-function isPrimaryPost(post: { id: string; translationGroupId: string | null }): boolean {
-  return !post.translationGroupId || post.translationGroupId === post.id;
-}
-
 /**
  * Fetch blog listing posts with minimal data (no content field)
  * This is cached for 60 seconds to reduce database load
@@ -43,8 +39,8 @@ export const getCachedBlogListingPosts = unstable_cache(
       // Single query; content is selected only to derive excerpt/coverImage,
       // then dropped so the cached payload stays light (same pattern as /api/posts)
       const posts = await prisma.post.findMany({
-        where: { published: true },
-        orderBy: { createdAt: 'desc' },
+        where: { published: true, ...primaryPostFilter(prisma.post.fields) },
+        orderBy: newestPostsFirst,
         take: 100, // Reasonable limit for most blogs
         select: {
           id: true,
@@ -87,7 +83,7 @@ export const getCachedBlogListingPosts = unstable_cache(
       return [];
     }
   },
-  ['blog-listing-posts'],
+  ['primary-blog-listing-posts'],
   { revalidate: 60, tags: ['blog-posts'] }
 );
 
@@ -99,11 +95,7 @@ export const getBlogPageData = cache(async () => {
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   
-  // Get all posts from cache (single query, no content field)
-  const allPosts = await getCachedBlogListingPosts();
-  
-  // Filter primary posts (not translations)
-  const primaryPosts = allPosts.filter(isPrimaryPost);
+  const primaryPosts = await getCachedBlogListingPosts();
   
   // Get featured posts (up to 5)
   const featuredPosts = primaryPosts
