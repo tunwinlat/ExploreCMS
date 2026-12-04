@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.2](https://github.com/tunwinlat/ExploreCMS/compare/explore-cms-v0.2.1...explore-cms-v0.2.2) (2026-12-03)
+
+
+### Features
+
+* add Christmas Nocturne and Crimson Christmas themes ([#352](https://github.com/tunwinlat/ExploreCMS/issues/352)) ([d23dcde](https://github.com/tunwinlat/ExploreCMS/commit/d23dcdeab92a2cd2ac62deead21d2817f3fce96d))
+
+
+### Bug Fixes
+
+* add search results route for submitted queries ([#350](https://github.com/tunwinlat/ExploreCMS/issues/350)) ([94f58a6](https://github.com/tunwinlat/ExploreCMS/commit/94f58a62b9cf20840281dd39b713db3dd9618ba8))
+
 ## [0.2.1](https://github.com/tunwinlat/ExploreCMS/compare/explore-cms-v0.2.0...explore-cms-v0.2.1) (2026-11-29)
 
 
